@@ -1,0 +1,1553 @@
+//@version=6
+
+//Author @Nerdyintruder
+
+// UPDATED BY GEMINI: Layout Fixed.
+
+// 1. Inputs organized into 2-column grid (Side-by-Side).
+
+// 2. Position Dropdowns restored for all sectors.
+
+// 3. Maintained TSI and Optimization improvements.
+
+
+
+indicator("2️⃣ F&O HawkView 🦇 + Layout", overlay=true)
+
+
+
+// ==============================================
+
+// ===          GLOBAL SETTINGS               ===
+
+// ==============================================
+
+bool fo_master_toggle = input.bool(true, "F&O HawkView", inline="1", group="Global HawkView Settings 🦅")
+
+string i_text_size = input.string(size.tiny, "🤌🏻", [size.auto, size.tiny, size.small, size.normal, size.large, size.huge], inline="1", group="Global HawkView Settings 🦅")
+
+string i_theme = input.string("Light Basic", "🎨", options=["Dark Contrast", "Light Basic", "Ocean Blue", "Forest Green"], inline="1", group="Global HawkView Settings 🦅")
+
+bool use_standard_timeframe = input.bool(true, "⏰", inline="2", group="Global HawkView Settings 🦅")
+
+string i_timeframe = input.timeframe("D", "", inline="2", group="Global HawkView Settings 🦅")
+
+bool show_daily_change_columns = input.bool(true, "📈", inline="1", group="Global HawkView Settings 🦅")
+
+bool show_strength_summary_per_sector = input.bool(true, "💪🏼", inline="1", group="Global HawkView Settings 🦅")
+
+bool use_custom_session_range = input.bool(false, "⏱", inline="2", group="Global HawkView Settings 🦅")
+
+string custom_session = input.session("0915-1015", "", inline="2", group="Global HawkView Settings 🦅")
+
+
+
+// --- TSI Settings ---
+
+bool show_tsi_column = input.bool(true, "Show TSI Column", group="TSI Momentum 🌊", inline="tsi1")
+
+int tsi_long = input.int(20, "Long", group="TSI Momentum 🌊", inline="tsi1")
+
+int tsi_short = input.int(5, "Short", group="TSI Momentum 🌊", inline="tsi1")
+
+int tsi_sig_len = input.int(10, "Signal", group="TSI Momentum 🌊", inline="tsi1")
+
+
+
+// ==============================================
+
+// ===           THEME & HELPERS              ===
+
+// ==============================================
+
+var color header_text_color = color.black
+
+var color header_bg_color = color.gray
+
+var color ltp_text_color = color.black
+
+var color ltp_bg_color = color.new(color.black, 80)
+
+var color positive_text_bright = color.black
+
+var color positive_bg_very_dark = color.teal
+
+var color positive_bg_dark = color.green
+
+var color positive_bg_light = color.lime
+
+var color negative_bg_red = color.red
+
+var color negative_bg_pink = color.fuchsia
+
+var color negative_bg_dark_brown = color.maroon
+
+var color strength_bullish_very_strong_bg = na
+
+var color strength_bullish_strong_bg = na
+
+var color strength_neutral_bg = na
+
+var color strength_bearish_strong_bg = na
+
+var color strength_bearish_very_strong_bg = na
+
+var color strength_text_color = na
+
+
+
+if barstate.isfirst
+
+    if i_theme == "Dark Contrast"
+
+        header_text_color := color.white, header_bg_color := color.gray, ltp_text_color := color.white, ltp_bg_color := color.new(color.black, 80)
+
+        positive_text_bright := color.lime, positive_bg_very_dark := color.teal, positive_bg_dark := color.green, positive_bg_light := color.lime
+
+        negative_bg_red := color.red, negative_bg_pink := color.fuchsia, negative_bg_dark_brown := color.maroon
+
+        strength_bullish_very_strong_bg := color.new(color.lime, 10), strength_bullish_strong_bg := color.new(color.green, 40), strength_neutral_bg := color.new(color.gray, 30)
+
+        strength_bearish_strong_bg := color.new(color.maroon, 40), strength_bearish_very_strong_bg := color.new(color.red, 10), strength_text_color := color.white
+
+    else if i_theme == "Light Basic"
+
+        header_text_color := color.black, header_bg_color := color.silver, ltp_text_color := color.black, ltp_bg_color := color.new(color.white, 80)
+
+        positive_text_bright := color.green, positive_bg_very_dark := color.new(color.green, 60), positive_bg_dark := color.new(color.lime, 70), positive_bg_light := color.new(color.lime, 80)
+
+        negative_bg_red := color.new(color.red, 70), negative_bg_pink := color.new(color.fuchsia, 80), negative_bg_dark_brown := color.new(color.gray, 60)
+
+        strength_bullish_very_strong_bg := color.new(color.green, 60), strength_bullish_strong_bg := color.new(color.lime, 70), strength_neutral_bg := color.new(color.silver, 80)
+
+        strength_bearish_strong_bg := color.new(color.fuchsia, 80), strength_bearish_very_strong_bg := color.new(color.red, 70), strength_text_color := color.black
+
+    else if i_theme == "Ocean Blue"
+
+        header_text_color := color.white, header_bg_color := color.blue, ltp_text_color := color.white, ltp_bg_color := color.new(color.navy, 80)
+
+        positive_text_bright := color.aqua, positive_bg_very_dark := color.new(color.blue, 20), positive_bg_dark := color.new(color.teal, 40), positive_bg_light := color.new(color.aqua, 60)
+
+        negative_bg_red := color.new(color.red, 60), negative_bg_pink := color.new(color.fuchsia, 40), negative_bg_dark_brown := color.new(color.gray, 20)
+
+        strength_bullish_very_strong_bg := color.new(color.blue, 20), strength_bullish_strong_bg := color.new(color.teal, 40), strength_neutral_bg := color.new(color.navy, 60)
+
+        strength_bearish_strong_bg := color.new(color.fuchsia, 40), strength_bearish_very_strong_bg := color.new(color.red, 60), strength_text_color := color.white
+
+    else // Forest Green
+
+        header_text_color := color.white, header_bg_color := color.new(color.green, 0), ltp_text_color := color.white, ltp_bg_color := color.new(color.black, 80)
+
+        positive_text_bright := color.lime, positive_bg_very_dark := color.new(color.green, 10), positive_bg_dark := color.new(color.olive, 30), positive_bg_light := color.new(color.lime, 50)
+
+        negative_bg_red := color.new(color.red, 60), negative_bg_pink := color.new(color.fuchsia, 40), negative_bg_dark_brown := color.new(color.maroon, 20)
+
+        strength_bullish_very_strong_bg := color.new(color.green, 10), strength_bullish_strong_bg := color.new(color.olive, 30), strength_neutral_bg := color.new(color.gray, 50)
+
+        strength_bearish_strong_bg := color.new(color.maroon, 20), strength_bearish_very_strong_bg := color.new(color.red, 60), strength_text_color := color.white
+
+
+
+f_bg_color_price(val_) =>
+
+    val_ > 0 ? (val_ >= 2.0 ? positive_bg_very_dark : val_ >= 1.0 ? positive_bg_dark : positive_bg_light) : (val_ <= -2.0 ? negative_bg_dark_brown : val_ <= -1.0 ? negative_bg_pink : negative_bg_red)
+
+
+
+f_get_table_position(pos_string) =>
+
+    switch pos_string
+
+        "Top Left" => position.top_left
+
+        "Top Center" => position.top_center
+
+        "Top Right" => position.top_right
+
+        "Middle Left" => position.middle_left
+
+        "Middle Center" => position.middle_center
+
+        "Middle Right" => position.middle_right
+
+        "Bottom Left" => position.bottom_left
+
+        "Bottom Center" => position.bottom_center
+
+        "Bottom Right" => position.bottom_right
+
+        => position.top_right
+
+
+
+// --- Stock Data Type ---
+
+type StockData
+
+    string name
+
+    string ticker
+
+    float ltp
+
+    float change_pts
+
+    float change_pct
+
+    float tsi_val
+
+    float tsi_sig
+
+
+
+// ==============================================
+
+// ===      DATA INITIALIZATION FUNCTIONS     ===
+
+// ==============================================
+
+f_get_nifty50_p1() =>
+
+    a = array.new<StockData>()
+
+    array.push(a, StockData.new("ADANIENT", "ADANIENT", na, na, na, na, na)), array.push(a, StockData.new("ADANIPORTS", "ADANIPORTS", na, na, na, na, na)), array.push(a, StockData.new("APOLLOHOSP", "APOLLOHOSP", na, na, na, na, na))
+
+    array.push(a, StockData.new("ASIANPAINT", "ASIANPAINT", na, na, na, na, na)), array.push(a, StockData.new("AXISBANK", "AXISBANK", na, na, na, na, na)), array.push(a, StockData.new("BAJAJ-AUTO", "BAJAJ-AUTO", na, na, na, na, na))
+
+    array.push(a, StockData.new("BAJFINANCE", "BAJFINANCE", na, na, na, na, na)), array.push(a, StockData.new("BAJAJFINSV", "BAJAJFINSV", na, na, na, na, na)), array.push(a, StockData.new("BPCL", "BPCL", na, na, na, na, na))
+
+    array.push(a, StockData.new("BHARTIARTL", "BHARTIARTL", na, na, na, na, na)), array.push(a, StockData.new("BRITANNIA", "BRITANNIA", na, na, na, na, na)), array.push(a, StockData.new("CIPLA", "CIPLA", na, na, na, na, na))
+
+    array.push(a, StockData.new("COALINDIA", "COALINDIA", na, na, na, na, na)), array.push(a, StockData.new("DIVISLAB", "DIVISLAB", na, na, na, na, na)), array.push(a, StockData.new("DRREDDY", "DRREDDY", na, na, na, na, na))
+
+    array.push(a, StockData.new("EICHERMOT", "EICHERMOT", na, na, na, na, na)), array.push(a, StockData.new("GRASIM", "GRASIM", na, na, na, na, na)), array.push(a, StockData.new("HCLTECH", "HCLTECH", na, na, na, na, na))
+
+    array.push(a, StockData.new("HDFCBANK", "HDFCBANK", na, na, na, na, na)), array.push(a, StockData.new("HDFCLIFE", "HDFCLIFE", na, na, na, na, na)), array.push(a, StockData.new("HEROMOTOCO", "HEROMOTOCO", na, na, na, na, na))
+
+    array.push(a, StockData.new("HINDALCO", "HINDALCO", na, na, na, na, na)), array.push(a, StockData.new("HINDUNILVR", "HINDUNILVR", na, na, na, na, na)), array.push(a, StockData.new("ICICIBANK", "ICICIBANK", na, na, na, na, na))
+
+    array.push(a, StockData.new("ITC", "ITC", na, na, na, na, na))
+
+    a
+
+
+
+f_get_nifty50_p2() =>
+
+    a = array.new<StockData>()
+
+    array.push(a, StockData.new("INDUSINDBK", "INDUSINDBK", na, na, na, na, na)), array.push(a, StockData.new("INFY", "INFY", na, na, na, na, na)), array.push(a, StockData.new("JSWSTEEL", "JSWSTEEL", na, na, na, na, na))
+
+    array.push(a, StockData.new("KOTAKBANK", "KOTAKBANK", na, na, na, na, na)), array.push(a, StockData.new("LTIM", "LTIM", na, na, na, na, na)), array.push(a, StockData.new("LT", "LT", na, na, na, na, na))
+
+    array.push(a, StockData.new("M&M", "M&M", na, na, na, na, na)), array.push(a, StockData.new("MARUTI", "MARUTI", na, na, na, na, na)), array.push(a, StockData.new("NTPC", "NTPC", na, na, na, na, na))
+
+    array.push(a, StockData.new("NESTLEIND", "NESTLEIND", na, na, na, na, na)), array.push(a, StockData.new("ONGC", "ONGC", na, na, na, na, na)), array.push(a, StockData.new("POWERGRID", "POWERGRID", na, na, na, na, na))
+
+    array.push(a, StockData.new("RELIANCE", "RELIANCE", na, na, na, na, na)), array.push(a, StockData.new("SBILIFE", "SBILIFE", na, na, na, na, na)), array.push(a, StockData.new("SBIN", "SBIN", na, na, na, na, na))
+
+    array.push(a, StockData.new("SUNPHARMA", "SUNPHARMA", na, na, na, na, na)), array.push(a, StockData.new("TATACONSUM", "TATACONSUM", na, na, na, na, na)), array.push(a, StockData.new("TATAMOTORS", "TATAMOTORS", na, na, na, na, na))
+
+    array.push(a, StockData.new("TATASTEEL", "TATASTEEL", na, na, na, na, na)), array.push(a, StockData.new("TECHM", "TECHM", na, na, na, na, na)), array.push(a, StockData.new("TITAN", "TITAN", na, na, na, na, na))
+
+    array.push(a, StockData.new("TCS", "TCS", na, na, na, na, na)), array.push(a, StockData.new("UPL", "UPL", na, na, na, na, na)), array.push(a, StockData.new("ULTRACEMCO", "ULTRACEMCO", na, na, na, na, na))
+
+    array.push(a, StockData.new("WIPRO", "WIPRO", na, na, na, na, na))
+
+    a
+
+
+
+f_get_banks() =>
+
+    a = array.new<StockData>()
+
+    array.push(a, StockData.new("AUBANK", "AUBANK", na, na, na, na, na)), array.push(a, StockData.new("AXISBANK", "AXISBANK", na, na, na, na, na)), array.push(a, StockData.new("BANDHANBNK", "BANDHANBNK", na, na, na, na, na))
+
+    array.push(a, StockData.new("BANKBARODA", "BANKBARODA", na, na, na, na, na)), array.push(a, StockData.new("BANKINDIA", "BANKINDIA", na, na, na, na, na)), array.push(a, StockData.new("CANBK", "CANBK", na, na, na, na, na))
+
+    array.push(a, StockData.new("FEDERALBNK", "FEDERALBNK", na, na, na, na, na)), array.push(a, StockData.new("HDFCBANK", "HDFCBANK", na, na, na, na, na)), array.push(a, StockData.new("ICICIBANK", "ICICIBANK", na, na, na, na, na))
+
+    array.push(a, StockData.new("IDFCFIRSTB", "IDFCFIRSTB", na, na, na, na, na)), array.push(a, StockData.new("INDUSINDBK", "INDUSINDBK", na, na, na, na, na)), array.push(a, StockData.new("KOTAKBANK", "KOTAKBANK", na, na, na, na, na))
+
+    array.push(a, StockData.new("PNB", "PNB", na, na, na, na, na)), array.push(a, StockData.new("RBLBANK", "RBLBANK", na, na, na, na, na)), array.push(a, StockData.new("SBIN", "SBIN", na, na, na, na, na))
+
+    array.push(a, StockData.new("UNIONBANK", "UNIONBANK", na, na, na, na, na)), array.push(a, StockData.new("YESBANK", "YESBANK", na, na, na, na, na))
+
+    a
+
+
+
+f_get_it() =>
+
+    a = array.new<StockData>()
+
+    array.push(a, StockData.new("COFORGE", "COFORGE", na, na, na, na, na)), array.push(a, StockData.new("PERSISTENT", "PERSISTENT", na, na, na, na, na)), array.push(a, StockData.new("MPHASIS", "MPHASIS", na, na, na, na, na))
+
+    array.push(a, StockData.new("TCS", "TCS", na, na, na, na, na)), array.push(a, StockData.new("OFSS", "OFSS", na, na, na, na, na)), array.push(a, StockData.new("HCLTECH", "HCLTECH", na, na, na, na, na))
+
+    array.push(a, StockData.new("LTIM", "LTIM", na, na, na, na, na)), array.push(a, StockData.new("WIPRO", "WIPRO", na, na, na, na, na)), array.push(a, StockData.new("TECHM", "TECHM", na, na, na, na, na))
+
+    array.push(a, StockData.new("INFY", "INFY", na, na, na, na, na)), array.push(a, StockData.new("KPITTECH", "KPITTECH", na, na, na, na, na)), array.push(a, StockData.new("TATATECH", "TATATECH", na, na, na, na, na))
+
+    array.push(a, StockData.new("TATAELXSI", "TATAELXSI", na, na, na, na, na))
+
+    a
+
+
+
+f_get_auto() =>
+
+    a = array.new<StockData>()
+
+    array.push(a, StockData.new("ASHOKLEY", "ASHOKLEY", na, na, na, na, na)), array.push(a, StockData.new("BAJAJ-AUTO", "BAJAJ-AUTO", na, na, na, na, na)), array.push(a, StockData.new("BALKRISIND", "BALKRISIND", na, na, na, na, na))
+
+    array.push(a, StockData.new("BHARATFORG", "BHARATFORG", na, na, na, na, na)), array.push(a, StockData.new("BOSCHLTD", "BOSCHLTD", na, na, na, na, na)), array.push(a, StockData.new("EICHERMOT", "EICHERMOT", na, na, na, na, na))
+
+    array.push(a, StockData.new("EXIDEIND", "EXIDEIND", na, na, na, na, na)), array.push(a, StockData.new("HEROMOTOCO", "HEROMOTOCO", na, na, na, na, na)), array.push(a, StockData.new("M&M", "M&M", na, na, na, na, na))
+
+    array.push(a, StockData.new("MARUTI", "MARUTI", na, na, na, na, na)), array.push(a, StockData.new("MOTHERSON", "MOTHERSON", na, na, na, na, na)), array.push(a, StockData.new("SONACOMS", "SONACOMS", na, na, na, na, na))
+
+    array.push(a, StockData.new("TATAMOTORS", "TATAMOTORS", na, na, na, na, na)), array.push(a, StockData.new("TIINDIA", "TIINDIA", na, na, na, na, na)), array.push(a, StockData.new("TVSMOTOR", "TVSMOTOR", na, na, na, na, na))
+
+    array.push(a, StockData.new("UNOMINDA", "UNOMINDA", na, na, na, na, na))
+
+    a
+
+
+
+f_get_pharma() => 
+
+    a = array.new<StockData>()
+
+    array.push(a, StockData.new("SUNPHARMA", "SUNPHARMA", na, na, na, na, na)), array.push(a, StockData.new("CIPLA", "CIPLA", na, na, na, na, na)), array.push(a, StockData.new("DRREDDY", "DRREDDY", na, na, na, na, na))
+
+    array.push(a, StockData.new("DIVISLAB", "DIVISLAB", na, na, na, na, na)), array.push(a, StockData.new("TORNTPHARM", "TORNTPHARM", na, na, na, na, na)), array.push(a, StockData.new("LUPIN", "LUPIN", na, na, na, na, na))
+
+    array.push(a, StockData.new("AUROPHARMA", "AUROPHARMA", na, na, na, na, na)), array.push(a, StockData.new("ALKEM", "ALKEM", na, na, na, na, na)), array.push(a, StockData.new("ZYDUSLIFE", "ZYDUSLIFE", na, na, na, na, na))
+
+    array.push(a, StockData.new("BIOCON", "BIOCON", na, na, na, na, na)), array.push(a, StockData.new("GLENMARK", "GLENMARK", na, na, na, na, na)), array.push(a, StockData.new("MANKIND", "MANKIND", na, na, na, na, na))
+
+    array.push(a, StockData.new("LAURUSLABS", "LAURUSLABS", na, na, na, na, na)), array.push(a, StockData.new("GRANULES", "GRANULES", na, na, na, na, na)), array.push(a, StockData.new("PPLPHARMA", "PPLPHARMA", na, na, na, na, na))
+
+    a
+
+
+
+f_get_metal() =>
+
+    a = array.new<StockData>()
+
+    array.push(a, StockData.new("ADANIENT", "ADANIENT", na, na, na, na, na)), array.push(a, StockData.new("APLAPOLLO", "APLAPOLLO", na, na, na, na, na)), array.push(a, StockData.new("HINDALCO", "HINDALCO", na, na, na, na, na))
+
+    array.push(a, StockData.new("HINDCOPPER", "HINDCOPPER", na, na, na, na, na)), array.push(a, StockData.new("HINDZINC", "HINDZINC", na, na, na, na, na)), array.push(a, StockData.new("JINDALSTEL", "JINDALSTEL", na, na, na, na, na))
+
+    array.push(a, StockData.new("JSL", "JSL", na, na, na, na, na)), array.push(a, StockData.new("JSWSTEEL", "JSWSTEEL", na, na, na, na, na)), array.push(a, StockData.new("NATIONALUM", "NATIONALUM", na, na, na, na, na))
+
+    array.push(a, StockData.new("NMDC", "NMDC", na, na, na, na, na)), array.push(a, StockData.new("SAIL", "SAIL", na, na, na, na, na)), array.push(a, StockData.new("TATASTEEL", "TATASTEEL", na, na, na, na, na))
+
+    array.push(a, StockData.new("VEDL", "VEDL", na, na, na, na, na)), array.push(a, StockData.new("TATACHEM", "TATACHEM", na, na, na, na, na))
+
+    a
+
+
+
+f_get_fmcg() =>
+
+    a = array.new<StockData>()
+
+    array.push(a, StockData.new("BRITANNIA", "BRITANNIA", na, na, na, na, na)), array.push(a, StockData.new("COLPAL", "COLPAL", na, na, na, na, na)), array.push(a, StockData.new("DABUR", "DABUR", na, na, na, na, na))
+
+    array.push(a, StockData.new("GODREJCP", "GODREJCP", na, na, na, na, na)), array.push(a, StockData.new("HINDUNILVR", "HINDUNILVR", na, na, na, na, na)), array.push(a, StockData.new("ITC", "ITC", na, na, na, na, na))
+
+    array.push(a, StockData.new("MARICO", "MARICO", na, na, na, na, na)), array.push(a, StockData.new("NESTLEIND", "NESTLEIND", na, na, na, na, na)), array.push(a, StockData.new("PATANJALI", "PATANJALI", na, na, na, na, na))
+
+    array.push(a, StockData.new("TATACONSUM", "TATACONSUM", na, na, na, na, na)), array.push(a, StockData.new("UNITDSPR", "UNITDSPR", na, na, na, na, na)), array.push(a, StockData.new("VBL", "VBL", na, na, na, na, na))
+
+    a
+
+
+
+f_get_finsrv_p1() =>
+
+    a = array.new<StockData>()
+
+    array.push(a, StockData.new("HDFCLIFE", "HDFCLIFE", na, na, na, na, na)), array.push(a, StockData.new("ICICIBANK", "ICICIBANK", na, na, na, na, na)), array.push(a, StockData.new("ICICIGI", "ICICIGI", na, na, na, na, na))
+
+    array.push(a, StockData.new("BAJFINANCE", "BAJFINANCE", na, na, na, na, na)), array.push(a, StockData.new("HDFCBANK", "HDFCBANK", na, na, na, na, na)), array.push(a, StockData.new("SBILIFE", "SBILIFE", na, na, na, na, na))
+
+    array.push(a, StockData.new("AXISBANK", "AXISBANK", na, na, na, na, na)), array.push(a, StockData.new("SBICARD", "SBICARD", na, na, na, na, na)), array.push(a, StockData.new("KOTAKBANK", "KOTAKBANK", na, na, na, na, na))
+
+    array.push(a, StockData.new("MUTHOOTFIN", "MUTHOOTFIN", na, na, na, na, na)), array.push(a, StockData.new("360ONE", "360ONE", na, na, na, na, na)), array.push(a, StockData.new("ABCAPITAL", "ABCAPITAL", na, na, na, na, na))
+
+    array.push(a, StockData.new("ANGELONE", "ANGELONE", na, na, na, na, na)), array.push(a, StockData.new("CAMS", "CAMS", na, na, na, na, na)), array.push(a, StockData.new("CDSL", "CDSL", na, na, na, na, na))
+
+    array.push(a, StockData.new("IIFL", "IIFL", na, na, na, na, na)), array.push(a, StockData.new("IREDA", "IREDA", na, na, na, na, na))
+
+    a
+
+
+
+f_get_finsrv_p2() =>
+
+    a = array.new<StockData>()
+
+    array.push(a, StockData.new("HDFCAMC", "HDFCAMC", na, na, na, na, na)), array.push(a, StockData.new("CHOLAFIN", "CHOLAFIN", na, na, na, na, na)), array.push(a, StockData.new("LICHSGFIN", "LICHSGFIN", na, na, na, na, na))
+
+    array.push(a, StockData.new("BAJAJFINSV", "BAJAJFINSV", na, na, na, na, na)), array.push(a, StockData.new("SBIN", "SBIN", na, na, na, na, na)), array.push(a, StockData.new("PFC", "PFC", na, na, na, na, na))
+
+    array.push(a, StockData.new("RECLTD", "RECLTD", na, na, na, na, na)), array.push(a, StockData.new("ICICIPRULI", "ICICIPRULI", na, na, na, na, na)), array.push(a, StockData.new("JIOFIN", "JIOFIN", na, na, na, na, na))
+
+    array.push(a, StockData.new("SHRIRAMFIN", "SHRIRAMFIN", na, na, na, na, na)), array.push(a, StockData.new("KFINTECH", "KFINTECH", na, na, na, na, na)), array.push(a, StockData.new("LTF", "LTF", na, na, na, na, na))
+
+    array.push(a, StockData.new("MANAPPURAM", "MANAPPURAM", na, na, na, na, na)), array.push(a, StockData.new("MCX", "MCX", na, na, na, na, na)), array.push(a, StockData.new("MFSL", "MFSL", na, na, na, na, na))
+
+    array.push(a, StockData.new("NUVAMA", "NUVAMA", na, na, na, na, na)), array.push(a, StockData.new("PNBHOUSING", "PNBHOUSING", na, na, na, na, na)), array.push(a, StockData.new("POONAWALLA", "POONAWALLA", na, na, na, na, na))
+
+    a
+
+
+
+f_get_realty() =>
+
+    a = array.new<StockData>()
+
+    array.push(a, StockData.new("DLF", "DLF", na, na, na, na, na)), array.push(a, StockData.new("GODREJPROP", "GODREJPROP", na, na, na, na, na)), array.push(a, StockData.new("LODHA", "LODHA", na, na, na, na, na))
+
+    array.push(a, StockData.new("OBEROIRLTY", "OBEROIRLTY", na, na, na, na, na)), array.push(a, StockData.new("PHOENIXLTD", "PHOENIXLTD", na, na, na, na, na)), array.push(a, StockData.new("PRESTIGE", "PRESTIGE", na, na, na, na, na))
+
+    array.push(a, StockData.new("NCC", "NCC", na, na, na, na, na)), array.push(a, StockData.new("NBCC", "NBCC", na, na, na, na, na))
+
+    a
+
+
+
+f_get_energy_p1() =>
+
+    a = array.new<StockData>()
+
+    array.push(a, StockData.new("ABB", "ABB", na, na, na, na, na)), array.push(a, StockData.new("BHEL", "BHEL", na, na, na, na, na)), array.push(a, StockData.new("BPCL", "BPCL", na, na, na, na, na))
+
+    array.push(a, StockData.new("CESC", "CESC", na, na, na, na, na)), array.push(a, StockData.new("CGPOWER", "CGPOWER", na, na, na, na, na)), array.push(a, StockData.new("GAIL", "GAIL", na, na, na, na, na))
+
+    array.push(a, StockData.new("HINDPETRO", "HINDPETRO", na, na, na, na, na)), array.push(a, StockData.new("IGL", "IGL", na, na, na, na, na)), array.push(a, StockData.new("IOC", "IOC", na, na, na, na, na))
+
+    array.push(a, StockData.new("JSWENERGY", "JSWENERGY", na, na, na, na, na)), array.push(a, StockData.new("MGL", "MGL", na, na, na, na, na)), array.push(a, StockData.new("NHPC", "NHPC", na, na, na, na, na))
+
+    array.push(a, StockData.new("NTPC", "NTPC", na, na, na, na, na)), array.push(a, StockData.new("OIL", "OIL", na, na, na, na, na))
+
+    a
+
+
+
+f_get_energy_p2() =>
+
+    a = array.new<StockData>()
+
+    array.push(a, StockData.new("ONGC", "ONGC", na, na, na, na, na)), array.push(a, StockData.new("PETRONET", "PETRONET", na, na, na, na, na)), array.push(a, StockData.new("POWERGRID", "POWERGRID", na, na, na, na, na))
+
+    array.push(a, StockData.new("RELIANCE", "RELIANCE", na, na, na, na, na)), array.push(a, StockData.new("SIEMENS", "SIEMENS", na, na, na, na, na)), array.push(a, StockData.new("SJVN", "SJVN", na, na, na, na, na))
+
+    array.push(a, StockData.new("SOLARINDS", "SOLARINDS", na, na, na, na, na)), array.push(a, StockData.new("TATAPOWER", "TATAPOWER", na, na, na, na, na)), array.push(a, StockData.new("TORNTPOWER", "TORNTPOWER", na, na, na, na, na))
+
+    array.push(a, StockData.new("ADANIENSOL", "ADANIENSOL", na, na, na, na, na)), array.push(a, StockData.new("ADANIGREEN", "ADANIGREEN", na, na, na, na, na)), array.push(a, StockData.new("ATGL", "ATGL", na, na, na, na, na))
+
+    array.push(a, StockData.new("INOXWIND", "INOXWIND", na, na, na, na, na)), array.push(a, StockData.new("SUZLON", "SUZLON", na, na, na, na, na))
+
+    a
+
+
+
+f_get_cement() =>
+
+    a = array.new<StockData>()
+
+    array.push(a, StockData.new("ACC", "ACC", na, na, na, na, na)), array.push(a, StockData.new("AMBUJACEM", "AMBUJACEM", na, na, na, na, na)), array.push(a, StockData.new("SHREECEM", "SHREECEM", na, na, na, na, na))
+
+    array.push(a, StockData.new("ULTRACEMCO", "ULTRACEMCO", na, na, na, na, na)), array.push(a, StockData.new("DALBHARAT", "DALBHARAT", na, na, na, na, na))
+
+    a
+
+
+
+f_get_psu() =>
+
+    a = array.new<StockData>()
+
+    array.push(a, StockData.new("BANKBARODA", "BANKBARODA", na, na, na, na, na)), array.push(a, StockData.new("BANKINDIA", "BANKINDIA", na, na, na, na, na)), array.push(a, StockData.new("CANBK", "CANBK", na, na, na, na, na))
+
+    array.push(a, StockData.new("INDIANB", "INDIANB", na, na, na, na, na)), array.push(a, StockData.new("PNB", "PNB", na, na, na, na, na)), array.push(a, StockData.new("SBIN", "SBIN", na, na, na, na, na))
+
+    array.push(a, StockData.new("UNIONBANK", "UNIONBANK", na, na, na, na, na))
+
+    a
+
+
+
+f_get_health() =>
+
+    a = array.new<StockData>()
+
+    array.push(a, StockData.new("ALKEM", "ALKEM", na, na, na, na, na)), array.push(a, StockData.new("APOLLOHOSP", "APOLLOHOSP", na, na, na, na, na)), array.push(a, StockData.new("AUROPHARMA", "AUROPHARMA", na, na, na, na, na))
+
+    array.push(a, StockData.new("BIOCON", "BIOCON", na, na, na, na, na)), array.push(a, StockData.new("CIPLA", "CIPLA", na, na, na, na, na)), array.push(a, StockData.new("DIVISLAB", "DIVISLAB", na, na, na, na, na))
+
+    array.push(a, StockData.new("DRREDDY", "DRREDDY", na, na, na, na, na)), array.push(a, StockData.new("FORTIS", "FORTIS", na, na, na, na, na)), array.push(a, StockData.new("GLENMARK", "GLENMARK", na, na, na, na, na))
+
+    array.push(a, StockData.new("GRANULES", "GRANULES", na, na, na, na, na)), array.push(a, StockData.new("LAURUSLABS", "LAURUSLABS", na, na, na, na, na)), array.push(a, StockData.new("LUPIN", "LUPIN", na, na, na, na, na))
+
+    array.push(a, StockData.new("MANKIND", "MANKIND", na, na, na, na, na)), array.push(a, StockData.new("MAXHEALTH", "MAXHEALTH", na, na, na, na, na)), array.push(a, StockData.new("PPLPHARMA", "PPLPHARMA", na, na, na, na, na))
+
+    array.push(a, StockData.new("SUNPHARMA", "SUNPHARMA", na, na, na, na, na)), array.push(a, StockData.new("SYNGENE", "SYNGENE", na, na, na, na, na)), array.push(a, StockData.new("ZYDUSLIFE", "ZYDUSLIFE", na, na, na, na, na))
+
+    a
+
+
+
+f_get_oilgas() =>
+
+    a = array.new<StockData>()
+
+    array.push(a, StockData.new("ATGL", "ATGL", na, na, na, na, na)), array.push(a, StockData.new("BPCL", "BPCL", na, na, na, na, na)), array.push(a, StockData.new("GAIL", "GAIL", na, na, na, na, na))
+
+    array.push(a, StockData.new("HINDPETRO", "HINDPETRO", na, na, na, na, na)), array.push(a, StockData.new("IGL", "IGL", na, na, na, na, na)), array.push(a, StockData.new("IOC", "IOC", na, na, na, na, na))
+
+    array.push(a, StockData.new("MGL", "MGL", na, na, na, na, na)), array.push(a, StockData.new("OIL", "OIL", na, na, na, na, na)), array.push(a, StockData.new("ONGC", "ONGC", na, na, na, na, na))
+
+    array.push(a, StockData.new("PETRONET", "PETRONET", na, na, na, na, na)), array.push(a, StockData.new("RELIANCE", "RELIANCE", na, na, na, na, na))
+
+    a
+
+
+
+f_get_finsrv_2550() =>
+
+    a = array.new<StockData>()
+
+    array.push(a, StockData.new("BAJAJFINANCE", "BAJAJFINANCE", na, na, na, na, na)), array.push(a, StockData.new("BAJAJFINSV", "BAJAJFINSV", na, na, na, na, na)), array.push(a, StockData.new("CHOLAFIN", "CHOLAFIN", na, na, na, na, na))
+
+    array.push(a, StockData.new("HDFCAMC", "HDFCAMC", na, na, na, na, na)), array.push(a, StockData.new("HDFCBANK", "HDFCBANK", na, na, na, na, na)), array.push(a, StockData.new("HDFCLIFE", "HDFCLIFE", na, na, na, na, na))
+
+    array.push(a, StockData.new("ICICIBANK", "ICICIBANK", na, na, na, na, na)), array.push(a, StockData.new("ICICIGI", "ICICIGI", na, na, na, na, na)), array.push(a, StockData.new("ICICIPRULI", "ICICIPRULI", na, na, na, na, na))
+
+    array.push(a, StockData.new("JIOFIN", "JIOFIN", na, na, na, na, na)), array.push(a, StockData.new("KOTAKBANK", "KOTAKBANK", na, na, na, na, na)), array.push(a, StockData.new("LICHSGFIN", "LICHSGFIN", na, na, na, na, na))
+
+    array.push(a, StockData.new("MUTHOOTFIN", "MUTHOOTFIN", na, na, na, na, na)), array.push(a, StockData.new("PFC", "PFC", na, na, na, na, na)), array.push(a, StockData.new("RECLTD", "RECLTD", na, na, na, na, na))
+
+    array.push(a, StockData.new("SBICARD", "SBICARD", na, na, na, na, na)), array.push(a, StockData.new("SBILIFE", "SBILIFE", na, na, na, na, na)), array.push(a, StockData.new("SBIN", "SBIN", na, na, na, na, na))
+
+    array.push(a, StockData.new("SHRIRAMFIN", "SHRIRAMFIN", na, na, na, na, na)), array.push(a, StockData.new("AXISBANK", "AXISBANK", na, na, na, na, na))
+
+    a
+
+
+
+f_get_condur() =>
+
+    a = array.new<StockData>()
+
+    array.push(a, StockData.new("AMBER", "AMBER", na, na, na, na, na)), array.push(a, StockData.new("BLUESTARCO", "BLUESTARCO", na, na, na, na, na)), array.push(a, StockData.new("CROMPTON", "CROMPTON", na, na, na, na, na))
+
+    array.push(a, StockData.new("DIXON", "DIXON", na, na, na, na, na)), array.push(a, StockData.new("HAVELLS", "HAVELLS", na, na, na, na, na)), array.push(a, StockData.new("KALYANKJIL", "KALYANKJIL", na, na, na, na, na))
+
+    array.push(a, StockData.new("PGEL", "PGEL", na, na, na, na, na)), array.push(a, StockData.new("TITAN", "TITAN", na, na, na, na, na)), array.push(a, StockData.new("VOLTAS", "VOLTAS", na, na, na, na, na))
+
+    a
+
+
+
+f_get_consump() =>
+
+    a = array.new<StockData>()
+
+    array.push(a, StockData.new("APOLLOHOSP", "APOLLOHOSP", na, na, na, na, na)), array.push(a, StockData.new("ASIANPAINT", "ASIANPAINT", na, na, na, na, na)), array.push(a, StockData.new("BAJAJ-AUTO", "BAJAJ-AUTO", na, na, na, na, na))
+
+    array.push(a, StockData.new("BHARTIARTL", "BHARTIARTL", na, na, na, na, na)), array.push(a, StockData.new("BRITANNIA", "BRITANNIA", na, na, na, na, na)), array.push(a, StockData.new("COLPAL", "COLPAL", na, na, na, na, na))
+
+    array.push(a, StockData.new("DABUR", "DABUR", na, na, na, na, na)), array.push(a, StockData.new("DLF", "DLF", na, na, na, na, na)), array.push(a, StockData.new("DMART", "DMART", na, na, na, na, na))
+
+    array.push(a, StockData.new("EICHERMOT", "EICHERMOT", na, na, na, na, na)), array.push(a, StockData.new("ETERNAL", "ETERNAL", na, na, na, na, na)), array.push(a, StockData.new("GODREJCP", "GODREJCP", na, na, na, na, na))
+
+    array.push(a, StockData.new("HAVELLS", "HAVELLS", na, na, na, na, na)), array.push(a, StockData.new("HEROMOTOCO", "HEROMOTOCO", na, na, na, na, na)), array.push(a, StockData.new("HINDUNILVR", "HINDUNILVR", na, na, na, na, na))
+
+    array.push(a, StockData.new("INDIGO", "INDIGO", na, na, na, na, na)), array.push(a, StockData.new("INDHOTEL", "INDHOTEL", na, na, na, na, na)), array.push(a, StockData.new("ITC", "ITC", na, na, na, na, na))
+
+    array.push(a, StockData.new("M&M", "M&M", na, na, na, na, na)), array.push(a, StockData.new("MARUTI", "MARUTI", na, na, na, na, na)), array.push(a, StockData.new("MAXHEALTH", "MAXHEALTH", na, na, na, na, na))
+
+    array.push(a, StockData.new("NAUKRI", "NAUKRI", na, na, na, na, na)), array.push(a, StockData.new("NESTLEIND", "NESTLEIND", na, na, na, na, na)), array.push(a, StockData.new("PATANJALI", "PATANJALI", na, na, na, na, na))
+
+    array.push(a, StockData.new("TATACONSUM", "TATACONSUM", na, na, na, na, na)), array.push(a, StockData.new("TATAPOWER", "TATAPOWER", na, na, na, na, na)), array.push(a, StockData.new("TITAN", "TITAN", na, na, na, na, na))
+
+    array.push(a, StockData.new("TVSMOTOR", "TVSMOTOR", na, na, na, na, na)), array.push(a, StockData.new("UNITDSPR", "UNITDSPR", na, na, na, na, na)), array.push(a, StockData.new("VBL", "VBL", na, na, na, na, na))
+
+    array.push(a, StockData.new("ABFRL", "ABFRL", na, na, na, na, na)), array.push(a, StockData.new("JUBLFOOD", "JUBLFOOD", na, na, na, na, na)), array.push(a, StockData.new("NYKAA", "NYKAA", na, na, na, na, na))
+
+    array.push(a, StockData.new("TRENT", "TRENT", na, na, na, na, na))
+
+    a
+
+
+
+f_get_infra() =>
+
+    a = array.new<StockData>()
+
+    array.push(a, StockData.new("BHARTIARTL", "BHARTIARTL", na, na, na, na, na)), array.push(a, StockData.new("APOLLOHOSP", "APOLLOHOSP", na, na, na, na, na)), array.push(a, StockData.new("ULTRACEMCO", "ULTRACEMCO", na, na, na, na, na))
+
+    array.push(a, StockData.new("MAXHEALTH", "MAXHEALTH", na, na, na, na, na)), array.push(a, StockData.new("DLF", "DLF", na, na, na, na, na)), array.push(a, StockData.new("CUMMINSIND", "CUMMINSIND", na, na, na, na, na))
+
+    array.push(a, StockData.new("AMBUJACEM", "AMBUJACEM", na, na, na, na, na)), array.push(a, StockData.new("GAIL", "GAIL", na, na, na, na, na)), array.push(a, StockData.new("SIEMENS", "SIEMENS", na, na, na, na, na))
+
+    array.push(a, StockData.new("TATAPOWER", "TATAPOWER", na, na, na, na, na)), array.push(a, StockData.new("ASHOKLEY", "ASHOKLEY", na, na, na, na, na)), array.push(a, StockData.new("BHARATFORG", "BHARATFORG", na, na, na, na, na))
+
+    array.push(a, StockData.new("HINDPETRO", "HINDPETRO", na, na, na, na, na)), array.push(a, StockData.new("ADANIPORTS", "ADANIPORTS", na, na, na, na, na)), array.push(a, StockData.new("CGPOWER", "CGPOWER", na, na, na, na, na))
+
+    array.push(a, StockData.new("IOC", "IOC", na, na, na, na, na)), array.push(a, StockData.new("ADANIGREEN", "ADANIGREEN", na, na, na, na, na)), array.push(a, StockData.new("ONGC", "ONGC", na, na, na, na, na))
+
+    array.push(a, StockData.new("MOTHERSON", "MOTHERSON", na, na, na, na, na)), array.push(a, StockData.new("SHREECEM", "SHREECEM", na, na, na, na, na)), array.push(a, StockData.new("INDHOTEL", "INDHOTEL", na, na, na, na, na))
+
+    array.push(a, StockData.new("BPCL", "BPCL", na, na, na, na, na)), array.push(a, StockData.new("GODREJPROP", "GODREJPROP", na, na, na, na, na)), array.push(a, StockData.new("INDUSTOWER", "INDUSTOWER", na, na, na, na, na))
+
+    array.push(a, StockData.new("GRASIM", "GRASIM", na, na, na, na, na)), array.push(a, StockData.new("INDIGO", "INDIGO", na, na, na, na, na)), array.push(a, StockData.new("NTPC", "NTPC", na, na, na, na, na))
+
+    array.push(a, StockData.new("LT", "LT", na, na, na, na, na)), array.push(a, StockData.new("RELIANCE", "RELIANCE", na, na, na, na, na)), array.push(a, StockData.new("POWERGRID", "POWERGRID", na, na, na, na, na))
+
+    array.push(a, StockData.new("BDL", "BDL", na, na, na, na, na)), array.push(a, StockData.new("IRB", "IRB", na, na, na, na, na)), array.push(a, StockData.new("MAZDOCK", "MAZDOCK", na, na, na, na, na))
+
+    array.push(a, StockData.new("NBCC", "NBCC", na, na, na, na, na)), array.push(a, StockData.new("NCC", "NCC", na, na, na, na, na)), array.push(a, StockData.new("RVNL", "RVNL", na, na, na, na, na))
+
+    array.push(a, StockData.new("TITAGARH", "TITAGARH", na, na, na, na, na))
+
+    a
+
+
+
+f_get_m50_p1() =>
+
+    a = array.new<StockData>()
+
+    array.push(a, StockData.new("PHOENIXLTD", "PHOENIXLTD", na, na, na, na, na)), array.push(a, StockData.new("COFORGE", "COFORGE", na, na, na, na, na)), array.push(a, StockData.new("SUPREMEIND", "SUPREMEIND", na, na, na, na, na))
+
+    array.push(a, StockData.new("LUPIN", "LUPIN", na, na, na, na, na)), array.push(a, StockData.new("AUROPHARMA", "AUROPHARMA", na, na, na, na, na)), array.push(a, StockData.new("PERSISTENT", "PERSISTENT", na, na, na, na, na))
+
+    array.push(a, StockData.new("MAXHEALTH", "MAXHEALTH", na, na, na, na, na)), array.push(a, StockData.new("MUTHOOTFIN", "MUTHOOTFIN", na, na, na, na, na)), array.push(a, StockData.new("ALKEM", "ALKEM", na, na, na, na, na))
+
+    array.push(a, StockData.new("SBICARD", "SBICARD", na, na, na, na, na)), array.push(a, StockData.new("DIXON", "DIXON", na, na, na, na, na)), array.push(a, StockData.new("CUMMINSIND", "CUMMINSIND", na, na, na, na, na))
+
+    array.push(a, StockData.new("MPHASIS", "MPHASIS", na, na, na, na, na)), array.push(a, StockData.new("CONCOR", "CONCOR", na, na, na, na, na)), array.push(a, StockData.new("MRF", "MRF", na, na, na, na, na))
+
+    array.push(a, StockData.new("ASTRAL", "ASTRAL", na, na, na, na, na)), array.push(a, StockData.new("HDFCAMC", "HDFCAMC", na, na, na, na, na)), array.push(a, StockData.new("PIIND", "PIIND", na, na, na, na, na))
+
+    array.push(a, StockData.new("IDEA", "IDEA", na, na, na, na, na)), array.push(a, StockData.new("NMDC", "NMDC", na, na, na, na, na)), array.push(a, StockData.new("NHPC", "NHPC", na, na, na, na, na))
+
+    array.push(a, StockData.new("PETRONET", "PETRONET", na, na, na, na, na)), array.push(a, StockData.new("TIINDIA", "TIINDIA", na, na, na, na, na)), array.push(a, StockData.new("VOLTAS", "VOLTAS", na, na, na, na, na))
+
+    array.push(a, StockData.new("COLPAL", "COLPAL", na, na, na, na, na)), array.push(a, StockData.new("DELHIVERY", "DELHIVERY", na, na, na, na, na))
+
+    a
+
+
+
+f_get_m50_p2() =>
+
+    a = array.new<StockData>()
+
+    array.push(a, StockData.new("IRCTC", "IRCTC", na, na, na, na, na)), array.push(a, StockData.new("OFSS", "OFSS", na, na, na, na, na)), array.push(a, StockData.new("OIL", "OIL", na, na, na, na, na))
+
+    array.push(a, StockData.new("POLYCAB", "POLYCAB", na, na, na, na, na)), array.push(a, StockData.new("OBEROIRLTY", "OBEROIRLTY", na, na, na, na, na)), array.push(a, StockData.new("PAGEIND", "PAGEIND", na, na, na, na, na))
+
+    array.push(a, StockData.new("TORNTPOWER", "TORNTPOWER", na, na, na, na, na)), array.push(a, StockData.new("MARICO", "MARICO", na, na, na, na, na)), array.push(a, StockData.new("PRESTIGE", "PRESTIGE", na, na, na, na, na))
+
+    array.push(a, StockData.new("GMRAIRPORT", "GMRAIRPORT", na, na, na, na, na)), array.push(a, StockData.new("ASHOKLEY", "ASHOKLEY", na, na, na, na, na)), array.push(a, StockData.new("POLICYBZR", "POLICYBZR", na, na, na, na, na))
+
+    array.push(a, StockData.new("YESBANK", "YESBANK", na, na, na, na, na)), array.push(a, StockData.new("AUBANK", "AUBANK", na, na, na, na, na)), array.push(a, StockData.new("BHARATFORG", "BHARATFORG", na, na, na, na, na))
+
+    array.push(a, StockData.new("SAIL", "SAIL", na, na, na, na, na)), array.push(a, StockData.new("HINDPETRO", "HINDPETRO", na, na, na, na, na)), array.push(a, StockData.new("FEDERALBNK", "FEDERALBNK", na, na, na, na, na))
+
+    array.push(a, StockData.new("INDUSTOWER", "INDUSTOWER", na, na, na, na, na)), array.push(a, StockData.new("PAYTM", "PAYTM", na, na, na, na, na)), array.push(a, StockData.new("GODREJPROP", "GODREJPROP", na, na, na, na, na))
+
+    array.push(a, StockData.new("SRF", "SRF", na, na, na, na, na)), array.push(a, StockData.new("BHEL", "BHEL", na, na, na, na, na)), array.push(a, StockData.new("IDFCFIRSTB", "IDFCFIRSTB", na, na, na, na, na))
+
+    array.push(a, StockData.new("BSE", "BSE", na, na, na, na, na))
+
+    a
+
+
+
+f_get_media() =>
+
+    a = array.new<StockData>()
+
+    array.push(a, StockData.new("HATHWAY", "HATHWAY", na, na, na, na, na)), array.push(a, StockData.new("DISHTV", "DISHTV", na, na, na, na, na)), array.push(a, StockData.new("DBCORP", "DBCORP", na, na, na, na, na))
+
+    array.push(a, StockData.new("NAZARA", "NAZARA", na, na, na, na, na)), array.push(a, StockData.new("TIPSMUSIC", "TIPSMUSIC", na, na, na, na, na)), array.push(a, StockData.new("SAREGAMA", "SAREGAMA", na, na, na, na, na))
+
+    array.push(a, StockData.new("SUNTV", "SUNTV", na, na, na, na, na)), array.push(a, StockData.new("PVRINOX", "PVRINOX", na, na, na, na, na)), array.push(a, StockData.new("NETWORK18", "NETWORK18", na, na, na, na, na))
+
+    array.push(a, StockData.new("ZEEL", "ZEEL", na, na, na, na, na))
+
+    a
+
+
+
+f_get_n50_p1() =>
+
+    a = array.new<StockData>()
+
+    array.push(a, StockData.new("TORNTPHARM", "TORNTPHARM", na, na, na, na, na)), array.push(a, StockData.new("ZYDUSLIFE", "ZYDUSLIFE", na, na, na, na, na)), array.push(a, StockData.new("ICICIGI", "ICICIGI", na, na, na, na, na))
+
+    array.push(a, StockData.new("DIVISLAB", "DIVISLAB", na, na, na, na, na)), array.push(a, StockData.new("PIDILITIND", "PIDILITIND", na, na, na, na, na)), array.push(a, StockData.new("HYUNDAI", "HYUNDAI", na, na, na, na, na))
+
+    array.push(a, StockData.new("DLF", "DLF", na, na, na, na, na)), array.push(a, StockData.new("VBL", "VBL", na, na, na, na, na)), array.push(a, StockData.new("BOSCHLTD", "BOSCHLTD", na, na, na, na, na))
+
+    array.push(a, StockData.new("DABUR", "DABUR", na, na, na, na, na)), array.push(a, StockData.new("ABB", "ABB", na, na, na, na, na)), array.push(a, StockData.new("GODREJCP", "GODREJCP", na, na, na, na, na))
+
+    array.push(a, StockData.new("JINDALSTEL", "JINDALSTEL", na, na, na, na, na)), array.push(a, StockData.new("AMBUJACEM", "AMBUJACEM", na, na, na, na, na)), array.push(a, StockData.new("BAJAJHFL", "BAJAJHFL", na, na, na, na, na))
+
+    array.push(a, StockData.new("SIEMENS", "SIEMENS", na, na, na, na, na)), array.push(a, StockData.new("TATAPOWER", "TATAPOWER", na, na, na, na, na)), array.push(a, StockData.new("IRFC", "IRFC", na, na, na, na, na))
+
+    array.push(a, StockData.new("SWIGGY", "SWIGGY", na, na, na, na, na)), array.push(a, StockData.new("GAIL", "GAIL", na, na, na, na, na)), array.push(a, StockData.new("BANKBARODA", "BANKBARODA", na, na, na, na, na))
+
+    array.push(a, StockData.new("UNITDSPR", "UNITDSPR", na, na, na, na, na)), array.push(a, StockData.new("LICI", "LICI", na, na, na, na, na)), array.push(a, StockData.new("JSWENERGY", "JSWENERGY", na, na, na, na, na))
+
+    array.push(a, StockData.new("LTIM", "LTIM", na, na, na, na, na))
+
+    a
+
+
+
+f_get_n50_p2() =>
+
+    a = array.new<StockData>()
+
+    array.push(a, StockData.new("BRITANNIA", "BRITANNIA", na, na, na, na, na)), array.push(a, StockData.new("LODHA", "LODHA", na, na, na, na, na)), array.push(a, StockData.new("ADANIPOWER", "ADANIPOWER", na, na, na, na, na))
+
+    array.push(a, StockData.new("RECLTD", "RECLTD", na, na, na, na, na)), array.push(a, StockData.new("PNB", "PNB", na, na, na, na, na)), array.push(a, StockData.new("ADANINEOSL", "ADANINEOSL", na, na, na, na, na))
+
+    array.push(a, StockData.new("MOTHERSON", "MOTHERSON", na, na, na, na, na)), array.push(a, StockData.new("DMART", "DMART", na, na, na, na, na)), array.push(a, StockData.new("IOC", "IOC", na, na, na, na, na))
+
+    array.push(a, StockData.new("CGPOWER", "CGPOWER", na, na, na, na, na)), array.push(a, StockData.new("NAUKRI", "NAUKRI", na, na, na, na, na)), array.push(a, StockData.new("BPCL", "BPCL", na, na, na, na, na))
+
+    array.push(a, StockData.new("VEDL", "VEDL", na, na, na, na, na)), array.push(a, StockData.new("INDHOTEL", "INDHOTEL", na, na, na, na, na)), array.push(a, StockData.new("PFC", "PFC", na, na, na, na, na))
+
+    array.push(a, StockData.new("SHREECEM", "SHREECEM", na, na, na, na, na)), array.push(a, StockData.new("CHOLAFIN", "CHOLAFIN", na, na, na, na, na)), array.push(a, StockData.new("ICICIPRULI", "ICICIPRULI", na, na, na, na, na))
+
+    array.push(a, StockData.new("TVSMOTOR", "TVSMOTOR", na, na, na, na, na)), array.push(a, StockData.new("INDIGO", "INDIGO", na, na, na, na, na)), array.push(a, StockData.new("BAJAJHLDNG", "BAJAJHLDNG", na, na, na, na, na))
+
+    array.push(a, StockData.new("HAL", "HAL", na, na, na, na, na)), array.push(a, StockData.new("HAVELLS", "HAVELLS", na, na, na, na, na)), array.push(a, StockData.new("CANBK", "CANBK", na, na, na, na, na))
+
+    array.push(a, StockData.new("ADANIGREEN", "ADANIGREEN", na, na, na, na, na))
+
+    a
+
+
+
+f_get_s50_p1() =>
+
+    a = array.new<StockData>()
+
+    array.push(a, StockData.new("IEX", "IEX", na, na, na, na, na)), array.push(a, StockData.new("KAYNES", "KAYNES", na, na, na, na, na)), array.push(a, StockData.new("CYIENT", "CYIENT", na, na, na, na, na))
+
+    array.push(a, StockData.new("BSOFT", "BSOFT", na, na, na, na, na)), array.push(a, StockData.new("BRIGADE", "BRIGADE", na, na, na, na, na)), array.push(a, StockData.new("CESC", "CESC", na, na, na, na, na))
+
+    array.push(a, StockData.new("PPLPHARMA", "PPLPHARMA", na, na, na, na, na)), array.push(a, StockData.new("LALPATHLAB", "LALPATHLAB", na, na, na, na, na)), array.push(a, StockData.new("NEULANDLAB", "NEULANDLAB", na, na, na, na, na))
+
+    array.push(a, StockData.new("NAVINFLUOR", "NAVINFLUOR", na, na, na, na, na)), array.push(a, StockData.new("AARTIIND", "AARTIIND", na, na, na, na, na)), array.push(a, StockData.new("TEJASNET", "TEJASNET", na, na, na, na, na))
+
+    array.push(a, StockData.new("AEGISLOG", "AEGISLOG", na, na, na, na, na)), array.push(a, StockData.new("RKFORGE", "RKFORGE", na, na, na, na, na)), array.push(a, StockData.new("HFCL", "HFCL", na, na, na, na, na))
+
+    array.push(a, StockData.new("FSL", "FSL", na, na, na, na, na)), array.push(a, StockData.new("ARE&M", "ARE&M", na, na, na, na, na)), array.push(a, StockData.new("KEC", "KEC", na, na, na, na, na))
+
+    array.push(a, StockData.new("POLYCAB", "POLYCAB", na, na, na, na, na)), array.push(a, StockData.new("JSL", "JSL", na, na, na, na, na)), array.push(a, StockData.new("NHPC", "NHPC", na, na, na, na, na))
+
+    array.push(a, StockData.new("SJVN", "SJVN", na, na, na, na, na)), array.push(a, StockData.new("IRFC", "IRFC", na, na, na, na, na)), array.push(a, StockData.new("HUDCO", "HUDCO", na, na, na, na, na))
+
+    array.push(a, StockData.new("RBLBANK", "RBLBANK", na, na, na, na, na))
+
+    a
+
+
+
+f_get_s50_p2() =>
+
+    a = array.new<StockData>()
+
+    array.push(a, StockData.new("OIL", "OIL", na, na, na, na, na)), array.push(a, StockData.new("PFC", "PFC", na, na, na, na, na)), array.push(a, StockData.new("RECLTD", "RECLTD", na, na, na, na, na))
+
+    array.push(a, StockData.new("PNB", "PNB", na, na, na, na, na)), array.push(a, StockData.new("BANKINDIA", "BANKINDIA", na, na, na, na, na)), array.push(a, StockData.new("UNIONBANK", "UNIONBANK", na, na, na, na, na))
+
+    array.push(a, StockData.new("IDFCFIRSTB", "IDFCFIRSTB", na, na, na, na, na)), array.push(a, StockData.new("BANDHANBNK", "BANDHANBNK", na, na, na, na, na)), array.push(a, StockData.new("AUROPHARMA", "AUROPHARMA", na, na, na, na, na))
+
+    array.push(a, StockData.new("BIOCON", "BIOCON", na, na, na, na, na)), array.push(a, StockData.new("GLENMARK", "GLENMARK", na, na, na, na, na)), array.push(a, StockData.new("GRANULES", "GRANULES", na, na, na, na, na))
+
+    array.push(a, StockData.new("LAURUSLABS", "LAURUSLABS", na, na, na, na, na)), array.push(a, StockData.new("MANKIND", "MANKIND", na, na, na, na, na)), array.push(a, StockData.new("SYNGENE", "SYNGENE", na, na, na, na, na))
+
+    array.push(a, StockData.new("HINDCOPPER", "HINDCOPPER", na, na, na, na, na)), array.push(a, StockData.new("HINDZINC", "HINDZINC", na, na, na, na, na)), array.push(a, StockData.new("NATIONALUM", "NATIONALUM", na, na, na, na, na))
+
+    array.push(a, StockData.new("NMDC", "NMDC", na, na, na, na, na)), array.push(a, StockData.new("GODREJCP", "GODREJCP", na, na, na, na, na)), array.push(a, StockData.new("VBL", "VBL", na, na, na, na, na))
+
+    array.push(a, StockData.new("EXIDEIND", "EXIDEIND", na, na, na, na, na)), array.push(a, StockData.new("MOTHERSON", "MOTHERSON", na, na, na, na, na)), array.push(a, StockData.new("UNOMINDA", "UNOMINDA", na, na, na, na, na))
+
+    array.push(a, StockData.new("BALKRISIND", "BALKRISIND", na, na, na, na, na))
+
+    a
+
+
+
+f_get_pvt_banks() =>
+
+    a = array.new<StockData>()
+
+    array.push(a, StockData.new("AXISBANK", "AXISBANK", na, na, na, na, na)), array.push(a, StockData.new("HDFCBANK", "HDFCBANK", na, na, na, na, na)), array.push(a, StockData.new("ICICIBANK", "ICICIBANK", na, na, na, na, na))
+
+    array.push(a, StockData.new("INDUSINDBK", "INDUSINDBK", na, na, na, na, na)), array.push(a, StockData.new("KOTAKBANK", "KOTAKBANK", na, na, na, na, na)), array.push(a, StockData.new("YESBANK", "YESBANK", na, na, na, na, na))
+
+    array.push(a, StockData.new("BANDHANBNK", "BANDHANBNK", na, na, na, na, na)), array.push(a, StockData.new("IDFCFIRSTB", "IDFCFIRSTB", na, na, na, na, na)), array.push(a, StockData.new("AUBANK", "AUBANK", na, na, na, na, na))
+
+    array.push(a, StockData.new("RBLBANK", "RBLBANK", na, na, na, na, na))
+
+    a
+
+
+
+// ==============================================
+
+// ===           TABLE POPULATION             ===
+
+// ==============================================
+
+// 1. Helper function to draw headers
+
+f_draw_headers(table_, row_idx, start_col, show_daily_change_cols_, show_tsi_column_) =>
+
+    int col_header_current_col = start_col
+
+    table.cell(table_, col_header_current_col, row_idx, "S.N.", text_color = header_text_color, bgcolor = header_bg_color, text_size = i_text_size, text_halign = text.align_center), col_header_current_col += 1
+
+    table.cell(table_, col_header_current_col, row_idx, "Symbol", text_color = header_text_color, bgcolor = header_bg_color, text_size = i_text_size, text_halign = text.align_left), col_header_current_col += 1
+
+    table.cell(table_, col_header_current_col, row_idx, "LTP", text_color = header_text_color, bgcolor = header_bg_color, text_size = i_text_size), col_header_current_col += 1
+
+    
+
+    if show_daily_change_cols_
+
+        table.cell(table_, col_header_current_col, row_idx, "Change", text_color = header_text_color, bgcolor = header_bg_color, text_size = i_text_size), col_header_current_col += 1
+
+        table.cell(table_, col_header_current_col, row_idx, "Change%", text_color = header_text_color, bgcolor = header_bg_color, text_size = i_text_size), col_header_current_col += 1
+
+    if show_tsi_column_
+
+        table.cell(table_, col_header_current_col, row_idx, "TSI", text_color = header_text_color, bgcolor = header_bg_color, text_size = i_text_size), col_header_current_col += 1
+
+
+
+// 2. Main population function
+
+f_populate_stock_table(target_table_, table_title_, symbol_list_data_source_, show_strength_summary_row_, table_total_rows_, is_two_column_layout_, use_standard_tf_, i_timeframe_input_, use_custom_session_range_, custom_session_, show_daily_change_cols_, show_tsi_column_, t_long, t_short, t_sig) => 
+
+    // Define base_cols visible to the whole function
+
+    int base_cols = 3 + (show_daily_change_cols_ ? 2 : 0) + (show_tsi_column_ ? 1 : 0)
+
+    
+
+    int current_table_cols = base_cols
+
+    if is_two_column_layout_
+
+        current_table_cols := current_table_cols * 2
+
+    
+
+    if barstate.islast or barstate.isfirst
+
+        for r = 0 to table_total_rows_ - 1
+
+            for c = 0 to current_table_cols - 1
+
+                table.cell(target_table_, c, r, "", bgcolor=na, text_color=na, text_size=i_text_size)
+
+
+
+    int title_row_idx_internal = 0
+
+    int strength_summary_row_idx_internal = show_strength_summary_row_ ? 1 : na
+
+    int col_header_row_idx_internal = show_strength_summary_row_ ? 2 : 1
+
+    int data_start_row_idx_internal = show_strength_summary_row_ ? 3 : 2
+
+    int timeframe_row_idx_internal = table_total_rows_ - 1
+
+
+
+    table.merge_cells(target_table_, 0, title_row_idx_internal, current_table_cols - 1, title_row_idx_internal)
+
+    table.cell(target_table_, 0, title_row_idx_internal, table_title_, text_color=header_text_color, bgcolor=header_bg_color, text_size=i_text_size, text_halign=text.align_center)
+
+
+
+    f_draw_headers(target_table_, col_header_row_idx_internal, 0, show_daily_change_cols_, show_tsi_column_)
+
+    if is_two_column_layout_
+
+        f_draw_headers(target_table_, col_header_row_idx_internal, base_cols, show_daily_change_cols_, show_tsi_column_)
+
+    
+
+    // DATA FETCHING LOOP (OUTSIDE ISLAST)
+
+    var current_table_data = array.new<StockData>()
+
+    array.clear(current_table_data) // Clear on every bar to refill with latest
+
+    var string active_mode_label = ""
+
+    
+
+    // We fetch data on EVERY bar to maintain history for TSI
+
+    for stock_def in symbol_list_data_source_
+
+        symbol_nse_ = "NSE:" + stock_def.ticker
+
+        float close_data = na
+
+        float chg_pts_data = na
+
+        float chg_pct_data = na
+
+        float tsi_v = na
+
+        float tsi_s = na
+
+        
+
+        if use_custom_session_range_
+
+            active_mode_label := "Session: " + custom_session_
+
+            [c_sess, o_sess, t_sess, s_sess] = request.security(symbol_nse_, "1", [close, open, ta.tsi(close, t_long, t_short), ta.ema(ta.tsi(close, t_long, t_short), t_sig)], ignore_invalid_symbol = true, lookahead = barmerge.lookahead_on)
+
+            close_data := c_sess
+
+            chg_pts_data := c_sess - o_sess
+
+            chg_pct_data := (c_sess - o_sess) / o_sess
+
+            tsi_v := t_sess
+
+            tsi_s := s_sess
+
+        else if use_standard_tf_
+
+            active_mode_label := "TF: " + i_timeframe_input_
+
+            [c_tf, chg_p_tf, chg_pc_tf, t_tf, s_tf] = request.security(symbol_nse_, i_timeframe_input_, [close, close - close[1], close / close[1] - 1, ta.tsi(close, t_long, t_short), ta.ema(ta.tsi(close, t_long, t_short), t_sig)], ignore_invalid_symbol = true, lookahead = barmerge.lookahead_on)
+
+            close_data := c_tf
+
+            chg_pts_data := chg_p_tf
+
+            chg_pct_data := chg_pc_tf
+
+            tsi_v := t_tf
+
+            tsi_s := s_tf
+
+        else
+
+            active_mode_label := "Daily"
+
+            [c_d, chg_p_d, chg_pc_d, t_d, s_d] = request.security(symbol_nse_, "D", [close, close - close[1], close / close[1] - 1, ta.tsi(close, t_long, t_short), ta.ema(ta.tsi(close, t_long, t_short), t_sig)], ignore_invalid_symbol = true, lookahead = barmerge.lookahead_on)
+
+            close_data := c_d
+
+            chg_pts_data := chg_p_d
+
+            chg_pct_data := chg_pc_d
+
+            tsi_v := t_d
+
+            tsi_s := s_d
+
+
+
+        if not na(close_data)
+
+            array.push(current_table_data, StockData.new(stock_def.name, stock_def.ticker, close_data, chg_pts_data, chg_pct_data, tsi_v, tsi_s))
+
+
+
+    // DRAWING LOGIC (INSIDE ISLAST)
+
+    if barstate.islast
+
+        // Sorting by % Change (Default)
+
+        int n = array.size(current_table_data)
+
+        for i = 0 to n - 2
+
+            int max_idx = i
+
+            for j = i + 1 to n - 1
+
+                if array.get(current_table_data, j).change_pct > array.get(current_table_data, max_idx).change_pct
+
+                    max_idx := j
+
+            if max_idx != i
+
+                StockData temp = array.get(current_table_data, i)
+
+                array.set(current_table_data, i, array.get(current_table_data, max_idx))
+
+                array.set(current_table_data, max_idx, temp)
+
+
+
+        // Strength Summary
+
+        if show_strength_summary_row_
+
+            int pos = 0, neg = 0, neu = 0
+
+            for i = 0 to n - 1
+
+                if array.get(current_table_data, i).change_pct > 0
+
+                    pos += 1
+
+                else if array.get(current_table_data, i).change_pct < 0
+
+                    neg += 1
+
+                else
+
+                    neu += 1
+
+            float str_pct = n > 0 ? pos / n * 100 : 0.0
+
+            string lbl = str_pct > 60 ? "Bullish" : str_pct < 40 ? "Bearish" : "Neutral"
+
+            color c_str = str_pct > 60 ? strength_bullish_strong_bg : str_pct < 40 ? strength_bearish_strong_bg : strength_neutral_bg
+
+            table.cell(target_table_, 0, 1, str.format("{0} Up | {1} Down | {2}", pos, neg, lbl), text_color=strength_text_color, bgcolor=c_str)
+
+            table.merge_cells(target_table_, 0, 1, current_table_cols - 1, 1)
+
+
+
+        // Draw Rows
+
+        int start_row = show_strength_summary_row_ ? 3 : 2
+
+        int half_size = is_two_column_layout_ ? math.ceil(n / 2.0) : n
+
+        for i = 0 to n - 1
+
+            d = array.get(current_table_data, i)
+
+            int r = start_row + (is_two_column_layout_ and i >= half_size ? i - half_size : i)
+
+            int c_off = (is_two_column_layout_ and i >= half_size) ? base_cols : 0
+
+            
+
+            table.cell(target_table_, c_off+0, r, str.tostring(i+1), bgcolor=ltp_bg_color, text_color=ltp_text_color, text_size=i_text_size)
+
+            table.cell(target_table_, c_off+1, r, d.name, bgcolor=f_bg_color_price(d.change_pct*100), text_color=ltp_text_color, text_size=i_text_size, text_halign=text.align_left)
+
+            table.cell(target_table_, c_off+2, r, str.tostring(d.ltp, "#.00"), bgcolor=ltp_bg_color, text_color=ltp_text_color, text_size=i_text_size)
+
+            
+
+            int c_curr = c_off + 3
+
+            if show_daily_change_cols_
+
+                table.cell(target_table_, c_curr, r, str.tostring(d.change_pts, "#.00"), bgcolor=f_bg_color_price(d.change_pct*100), text_color=ltp_text_color, text_size=i_text_size), c_curr += 1
+
+                table.cell(target_table_, c_curr, r, str.tostring(d.change_pct*100, "#.00")+"%", bgcolor=f_bg_color_price(d.change_pct*100), text_color=ltp_text_color, text_size=i_text_size), c_curr += 1
+
+            
+
+            // TSI COLUMN LOGIC - Bull/Bear Signal
+
+            if show_tsi_column_
+
+                color t_bg = d.tsi_val > d.tsi_sig ? positive_bg_light : negative_bg_pink
+
+                color t_txt_c = color.black
+
+                if d.tsi_val > 25 or d.tsi_val < -25
+
+                    t_bg := d.tsi_val > 25 ? positive_bg_very_dark : negative_bg_dark_brown
+
+                    t_txt_c := color.white
+
+                
+
+                string sig = d.tsi_val > d.tsi_sig ? "▲" : "▼"
+
+                table.cell(target_table_, c_curr, r, str.tostring(d.tsi_val, "#.0") + " " + sig, bgcolor=t_bg, text_color=t_txt_c, text_size=i_text_size)
+
+
+
+        // Timeframe Row
+
+        int tf_row = table_total_rows_ - 1
+
+        table.cell(target_table_, 0, tf_row, active_mode_label, bgcolor=header_bg_color, text_color=header_text_color, text_size=i_text_size)
+
+        table.merge_cells(target_table_, 0, tf_row, current_table_cols - 1, tf_row)
+
+
+
+// ==============================================
+
+// ===           MAIN EXECUTION               ===
+
+// ==============================================
+
+
+
+// --- SECTOR INPUTS (Restored Dropdowns & Paired Layout) ---
+
+// Row 1: Auto & Bank
+
+bool show_auto = input.bool(false, "NIFTY AUTO", group="Sectorial HawkView 🦅", inline="s01")
+
+string auto_pos = input.string("Bottom Right", "", options=["Top Left", "Top Center", "Top Right", "Middle Left", "Middle Center", "Middle Right", "Bottom Left", "Bottom Center", "Bottom Right"], group="Sectorial HawkView 🦅", inline="s01")
+
+bool show_bank = input.bool(true, "NIFTY BANK", group="Sectorial HawkView 🦅", inline="s01")
+
+string bank_pos = input.string("Bottom Right", "", options=["Top Left", "Top Center", "Top Right", "Middle Left", "Middle Center", "Middle Right", "Bottom Left", "Bottom Center", "Bottom Right"], group="Sectorial HawkView 🦅", inline="s01")
+
+
+
+// Row 2: Cement & Consumer Durables
+
+bool show_cement = input.bool(false, "NIFTY CEMENT", group="Sectorial HawkView 🦅", inline="s02")
+
+string cement_pos = input.string("Bottom Right", "", options=["Top Left", "Top Center", "Top Right", "Middle Left", "Middle Center", "Middle Right", "Bottom Left", "Bottom Center", "Bottom Right"], group="Sectorial HawkView 🦅", inline="s02")
+
+bool show_consumer_durables = input.bool(false, "NIFTY ConDUR", group="Sectorial HawkView 🦅", inline="s02")
+
+string consumer_durables_pos = input.string("Bottom Right", "", options=["Top Left", "Top Center", "Top Right", "Middle Left", "Middle Center", "Middle Right", "Bottom Left", "Bottom Center", "Bottom Right"], group="Sectorial HawkView 🦅", inline="s02")
+
+
+
+// Row 3: Realty & Consumption
+
+bool show_realty = input.bool(false, "NIFTY REALTY", group="Sectorial HawkView 🦅", inline="s03")
+
+string realty_pos = input.string("Bottom Right", "", options=["Top Left", "Top Center", "Top Right", "Middle Left", "Middle Center", "Middle Right", "Bottom Left", "Bottom Center", "Bottom Right"], group="Sectorial HawkView 🦅", inline="s03")
+
+bool show_consumption = input.bool(false, "NIFTY CONSUMP", group="Sectorial HawkView 🦅", inline="s03")
+
+string consumption_pos = input.string("Bottom Right", "", options=["Top Left", "Top Center", "Top Right", "Middle Left", "Middle Center", "Middle Right", "Bottom Left", "Bottom Center", "Bottom Right"], group="Sectorial HawkView 🦅", inline="s03")
+
+
+
+// Row 4: Energy 1 & Energy 2
+
+bool show_energy_p1 = input.bool(false, "NIFTY ENER1", group="Sectorial HawkView 🦅", inline="s04")
+
+string energy_p1_pos = input.string("Bottom Right", "", options=["Top Left", "Top Center", "Top Right", "Middle Left", "Middle Center", "Middle Right", "Bottom Left", "Bottom Center", "Bottom Right"], group="Sectorial HawkView 🦅", inline="s04")
+
+bool show_energy_p2 = input.bool(false, "NIFTY ENER2", group="Sectorial HawkView 🦅", inline="s04")
+
+string energy_p2_pos = input.string("Bottom Right", "", options=["Top Left", "Top Center", "Top Right", "Middle Left", "Middle Center", "Middle Right", "Bottom Left", "Bottom Center", "Bottom Right"], group="Sectorial HawkView 🦅", inline="s04")
+
+
+
+// Row 5: Fin Serv 1 & Fin Serv 2
+
+bool show_fin_p1 = input.bool(false, "NIFTY FINS1", group="Sectorial HawkView 🦅", inline="s05")
+
+string fin_p1_pos = input.string("Bottom Right", "", options=["Top Left", "Top Center", "Top Right", "Middle Left", "Middle Center", "Middle Right", "Bottom Left", "Bottom Center", "Bottom Right"], group="Sectorial HawkView 🦅", inline="s05")
+
+bool show_fin_p2 = input.bool(false, "NIFTY FINS2", group="Sectorial HawkView 🦅", inline="s05")
+
+string fin_p2_pos = input.string("Bottom Right", "", options=["Top Left", "Top Center", "Top Right", "Middle Left", "Middle Center", "Middle Right", "Bottom Left", "Bottom Center", "Bottom Right"], group="Sectorial HawkView 🦅", inline="s05")
+
+
+
+// Row 6: FMCG & Health
+
+bool show_fmcg = input.bool(false, "NIFTY FMCG", group="Sectorial HawkView 🦅", inline="s06")
+
+string fmcg_pos = input.string("Bottom Right", "", options=["Top Left", "Top Center", "Top Right", "Middle Left", "Middle Center", "Middle Right", "Bottom Left", "Bottom Center", "Bottom Right"], group="Sectorial HawkView 🦅", inline="s06")
+
+bool show_health = input.bool(false, "NIFTY HEALTH", group="Sectorial HawkView 🦅", inline="s06")
+
+string health_pos = input.string("Bottom Right", "", options=["Top Left", "Top Center", "Top Right", "Middle Left", "Middle Center", "Middle Right", "Bottom Left", "Bottom Center", "Bottom Right"], group="Sectorial HawkView 🦅", inline="s06")
+
+
+
+// Row 7: Infra & IT
+
+bool show_infra = input.bool(false, "NIFTY INFRA", group="Sectorial HawkView 🦅", inline="s07")
+
+string infra_pos = input.string("Bottom Right", "", options=["Top Left", "Top Center", "Top Right", "Middle Left", "Middle Center", "Middle Right", "Bottom Left", "Bottom Center", "Bottom Right"], group="Sectorial HawkView 🦅", inline="s07")
+
+bool show_it = input.bool(false, "NIFTY ITech", group="Sectorial HawkView 🦅", inline="s07")
+
+string it_pos = input.string("Bottom Right", "", options=["Top Left", "Top Center", "Top Right", "Middle Left", "Middle Center", "Middle Right", "Bottom Left", "Bottom Center", "Bottom Right"], group="Sectorial HawkView 🦅", inline="s07")
+
+
+
+// Row 8: Media & Metal
+
+bool show_media = input.bool(false, "NIFTY MEDIA", group="Sectorial HawkView 🦅", inline="s08")
+
+string media_pos = input.string("Bottom Right", "", options=["Top Left", "Top Center", "Top Right", "Middle Left", "Middle Center", "Middle Right", "Bottom Left", "Bottom Center", "Bottom Right"], group="Sectorial HawkView 🦅", inline="s08")
+
+bool show_metal = input.bool(false, "NIFTY METAL", group="Sectorial HawkView 🦅", inline="s08")
+
+string metal_pos = input.string("Bottom Right", "", options=["Top Left", "Top Center", "Top Right", "Middle Left", "Middle Center", "Middle Right", "Bottom Left", "Bottom Center", "Bottom Right"], group="Sectorial HawkView 🦅", inline="s08")
+
+
+
+// Row 9: Oil & Gas + Pharma
+
+bool show_oil = input.bool(false, "NIFTY O--GAS", group="Sectorial HawkView 🦅", inline="s09")
+
+string oil_pos = input.string("Bottom Right", "", options=["Top Left", "Top Center", "Top Right", "Middle Left", "Middle Center", "Middle Right", "Bottom Left", "Bottom Center", "Bottom Right"], group="Sectorial HawkView 🦅", inline="s09")
+
+bool show_pharma = input.bool(false, "NIFTY PHARMA", group="Sectorial HawkView 🦅", inline="s09")
+
+string pharma_pos = input.string("Bottom Right", "", options=["Top Left", "Top Center", "Top Right", "Middle Left", "Middle Center", "Middle Right", "Bottom Left", "Bottom Center", "Bottom Right"], group="Sectorial HawkView 🦅", inline="s09")
+
+
+
+// Row 10: Pvt Bank & PSU Bank
+
+bool show_pvt_bank = input.bool(false, "NIFTY PBANK", group="Sectorial HawkView 🦅", inline="s10")
+
+string pvt_bank_pos = input.string("Bottom Right", "", options=["Top Left", "Top Center", "Top Right", "Middle Left", "Middle Center", "Middle Right", "Bottom Left", "Bottom Center", "Bottom Right"], group="Sectorial HawkView 🦅", inline="s10")
+
+bool show_psu_bank = input.bool(false, "NIFTY PSU-B", group="Sectorial HawkView 🦅", inline="s10")
+
+string psu_bank_pos = input.string("Bottom Right", "", options=["Top Left", "Top Center", "Top Right", "Middle Left", "Middle Center", "Middle Right", "Bottom Left", "Bottom Center", "Bottom Right"], group="Sectorial HawkView 🦅", inline="s10")
+
+
+
+// Row 11: Nifty 50 P1 & P2
+
+bool show_nifty50_p1 = input.bool(true, "NIFTY 50--1", group="Sectorial HawkView 🦅", inline="s11")
+
+string nifty50_p1_pos = input.string("Bottom Right", "", options=["Top Left", "Top Center", "Top Right", "Middle Left", "Middle Center", "Middle Right", "Bottom Left", "Bottom Center", "Bottom Right"], group="Sectorial HawkView 🦅", inline="s11")
+
+bool show_nifty50_p2 = input.bool(false, "NIFTY 50--2", group="Sectorial HawkView 🦅", inline="s11")
+
+string nifty50_p2_pos = input.string("Bottom Right", "", options=["Top Left", "Top Center", "Top Right", "Middle Left", "Middle Center", "Middle Right", "Bottom Left", "Bottom Center", "Bottom Right"], group="Sectorial HawkView 🦅", inline="s11")
+
+
+
+// Row 12: Midcap 1 & 2
+
+bool show_mid_p1 = input.bool(false, "NIFTY MID 1", group="Sectorial HawkView 🦅", inline="s12")
+
+string mid_p1_pos = input.string("Bottom Right", "", options=["Top Left", "Top Center", "Top Right", "Middle Left", "Middle Center", "Middle Right", "Bottom Left", "Bottom Center", "Bottom Right"], group="Sectorial HawkView 🦅", inline="s12")
+
+bool show_mid_p2 = input.bool(false, "NIFTY MID 2", group="Sectorial HawkView 🦅", inline="s12")
+
+string mid_p2_pos = input.string("Bottom Right", "", options=["Top Left", "Top Center", "Top Right", "Middle Left", "Middle Center", "Middle Right", "Bottom Left", "Bottom Center", "Bottom Right"], group="Sectorial HawkView 🦅", inline="s12")
+
+
+
+// Row 13: Next 50 1 & 2
+
+bool show_next_p1 = input.bool(false, "NIFTY NEXT 1", group="Sectorial HawkView 🦅", inline="s13")
+
+string next_p1_pos = input.string("Bottom Right", "", options=["Top Left", "Top Center", "Top Right", "Middle Left", "Middle Center", "Middle Right", "Bottom Left", "Bottom Center", "Bottom Right"], group="Sectorial HawkView 🦅", inline="s13")
+
+bool show_next_p2 = input.bool(false, "NIFTY NEXT 2", group="Sectorial HawkView 🦅", inline="s13")
+
+string next_p2_pos = input.string("Bottom Right", "", options=["Top Left", "Top Center", "Top Right", "Middle Left", "Middle Center", "Middle Right", "Bottom Left", "Bottom Center", "Bottom Right"], group="Sectorial HawkView 🦅", inline="s13")
+
+
+
+// Row 14: Smallcap 1 & 2
+
+bool show_small_p1 = input.bool(false, "NIFTY SML 1", group="Sectorial HawkView 🦅", inline="s14")
+
+string small_p1_pos = input.string("Bottom Right", "", options=["Top Left", "Top Center", "Top Right", "Middle Left", "Middle Center", "Middle Right", "Bottom Left", "Bottom Center", "Bottom Right"], group="Sectorial HawkView 🦅", inline="s14")
+
+bool show_small_p2 = input.bool(false, "NIFTY SML 2", group="Sectorial HawkView 🦅", inline="s14")
+
+string small_p2_pos = input.string("Bottom Right", "", options=["Top Left", "Top Center", "Top Right", "Middle Left", "Middle Center", "Middle Right", "Bottom Left", "Bottom Center", "Bottom Right"], group="Sectorial HawkView 🦅", inline="s14")
+
+
+
+// Row 15: Fin 25/50
+
+bool show_fin2550 = input.bool(false, "FIN 25/50", group="Sectorial HawkView 🦅", inline="s15")
+
+string fin2550_pos = input.string("Bottom Right", "", options=["Top Left", "Top Center", "Top Right", "Middle Left", "Middle Center", "Middle Right", "Bottom Left", "Bottom Center", "Bottom Right"], group="Sectorial HawkView 🦅", inline="s15")
+
+
+
+
+
+// Table Vars
+
+var table t_nifty50_p1 = na, var table t_nifty50_p2 = na, var table t_bank = na, var table t_it = na, var table t_auto = na, var table t_pharma = na
+
+var table t_metal = na, var table t_fmcg = na, var table t_en1 = na, var table t_en2 = na, var table t_fin1 = na, var table t_fin2 = na
+
+var table t_realty = na, var table t_infra = na, var table t_media = na, var table t_mid1 = na, var table t_mid2 = na
+
+var table t_next1 = na, var table t_next2 = na, var table t_small1 = na, var table t_small2 = na
+
+var table t_pvt = na, var table t_psu = na, var table t_cem = na, var table t_health = na, var table t_oil = na, var table t_fin25 = na, var table t_cd = na, var table t_cons = na
+
+
+
+// Logic
+
+if fo_master_toggle
+
+    // Helper macro for table generation logic
+
+    
+
+    // NIFTY 50 P1
+
+    if show_nifty50_p1
+
+        var list = f_get_nifty50_p1()
+
+        bool is_2col = array.size(list) >= 15
+
+        int rows = 3 + (show_strength_summary_per_sector ? 1 : 0) + (is_2col ? math.ceil(array.size(list)/2.0) : array.size(list))
+
+        int cols = (3 + (show_daily_change_columns?2:0) + (show_tsi_column?1:0)) * (is_2col?2:1)
+
+        if na(t_nifty50_p1)
+
+            t_nifty50_p1 := table.new(f_get_table_position(nifty50_p1_pos), cols, rows, border_width=1)
+
+        f_populate_stock_table(t_nifty50_p1, "NIFTY 50 (P1)", list, show_strength_summary_per_sector, rows, is_2col, use_standard_timeframe, i_timeframe, use_custom_session_range, custom_session, show_daily_change_columns, show_tsi_column, tsi_long, tsi_short, tsi_sig_len)
+
+    else
+
+        table.delete(t_nifty50_p1)
+
+
+
+    // BANK
+
+    if show_bank
+
+        var list = f_get_banks()
+
+        bool is_2col = array.size(list) >= 15
+
+        int rows = 3 + (show_strength_summary_per_sector ? 1 : 0) + (is_2col ? math.ceil(array.size(list)/2.0) : array.size(list))
+
+        int cols = (3 + (show_daily_change_columns?2:0) + (show_tsi_column?1:0)) * (is_2col?2:1)
+
+        if na(t_bank)
+
+            t_bank := table.new(f_get_table_position(bank_pos), cols, rows, border_width=1)
+
+        f_populate_stock_table(t_bank, "NIFTY BANK", list, show_strength_summary_per_sector, rows, is_2col, use_standard_timeframe, i_timeframe, use_custom_session_range, custom_session, show_daily_change_columns, show_tsi_column, tsi_long, tsi_short, tsi_sig_len)
+
+    else
+
+        table.delete(t_bank)
+
+
+
+    // IT
+
+    if show_it
+
+        var list = f_get_it()
+
+        bool is_2col = array.size(list) >= 15
+
+        int rows = 3 + (show_strength_summary_per_sector ? 1 : 0) + (is_2col ? math.ceil(array.size(list)/2.0) : array.size(list))
+
+        int cols = (3 + (show_daily_change_columns?2:0) + (show_tsi_column?1:0)) * (is_2col?2:1)
+
+        if na(t_it)
+
+            t_it := table.new(f_get_table_position(it_pos), cols, rows, border_width=1)
+
+        f_populate_stock_table(t_it, "NIFTY IT", list, show_strength_summary_per_sector, rows, is_2col, use_standard_timeframe, i_timeframe, use_custom_session_range, custom_session, show_daily_change_columns, show_tsi_column, tsi_long, tsi_short, tsi_sig_len)
+
+    else
+
+        table.delete(t_it)
+
+
+
+    // AUTO
+
+    if show_auto
+
+        var list = f_get_auto()
+
+        bool is_2col = array.size(list) >= 15
+
+        int rows = 3 + (show_strength_summary_per_sector ? 1 : 0) + (is_2col ? math.ceil(array.size(list)/2.0) : array.size(list))
+
+        int cols = (3 + (show_daily_change_columns?2:0) + (show_tsi_column?1:0)) * (is_2col?2:1)
+
+        if na(t_auto)
+
+            t_auto := table.new(f_get_table_position(auto_pos), cols, rows, border_width=1)
+
+        f_populate_stock_table(t_auto, "NIFTY AUTO", list, show_strength_summary_per_sector, rows, is_2col, use_standard_timeframe, i_timeframe, use_custom_session_range, custom_session, show_daily_change_columns, show_tsi_column, tsi_long, tsi_short, tsi_sig_len)
+
+    else
+
+        table.delete(t_auto)
+
+
+
+    // PHARMA
+
+    if show_pharma
+
+        var list = f_get_pharma()
+
+        bool is_2col = array.size(list) >= 15
+
+        int rows = 3 + (show_strength_summary_per_sector ? 1 : 0) + (is_2col ? math.ceil(array.size(list)/2.0) : array.size(list))
+
+        int cols = (3 + (show_daily_change_columns?2:0) + (show_tsi_column?1:0)) * (is_2col?2:1)
+
+        if na(t_pharma)
+
+            t_pharma := table.new(f_get_table_position(pharma_pos), cols, rows, border_width=1)
+
+        f_populate_stock_table(t_pharma, "NIFTY PHARMA", list, show_strength_summary_per_sector, rows, is_2col, use_standard_timeframe, i_timeframe, use_custom_session_range, custom_session, show_daily_change_columns, show_tsi_column, tsi_long, tsi_short, tsi_sig_len)
+
+    else
+
+        table.delete(t_pharma)
+
+
+
+    // METAL
+
+    if show_metal
+
+        var list = f_get_metal()
+
+        bool is_2col = array.size(list) >= 15
+
+        int rows = 3 + (show_strength_summary_per_sector ? 1 : 0) + (is_2col ? math.ceil(array.size(list)/2.0) : array.size(list))
+
+        int cols = (3 + (show_daily_change_columns?2:0) + (show_tsi_column?1:0)) * (is_2col?2:1)
+
+        if na(t_metal)
+
+            t_metal := table.new(f_get_table_position(metal_pos), cols, rows, border_width=1)
+
+        f_populate_stock_table(t_metal, "NIFTY METAL", list, show_strength_summary_per_sector, rows, is_2col, use_standard_timeframe, i_timeframe, use_custom_session_range, custom_session, show_daily_change_columns, show_tsi_column, tsi_long, tsi_short, tsi_sig_len)
+
+    else
+
+        table.delete(t_metal)
+
+
+
+    // FMCG
+
+    if show_fmcg
+
+        var list = f_get_fmcg()
+
+        bool is_2col = array.size(list) >= 15
+
+        int rows = 3 + (show_strength_summary_per_sector ? 1 : 0) + (is_2col ? math.ceil(array.size(list)/2.0) : array.size(list))
+
+        int cols = (3 + (show_daily_change_columns?2:0) + (show_tsi_column?1:0)) * (is_2col?2:1)
+
+        if na(t_fmcg)
+
+            t_fmcg := table.new(f_get_table_position(fmcg_pos), cols, rows, border_width=1)
+
+        f_populate_stock_table(t_fmcg, "NIFTY FMCG", list, show_strength_summary_per_sector, rows, is_2col, use_standard_timeframe, i_timeframe, use_custom_session_range, custom_session, show_daily_change_columns, show_tsi_column, tsi_long, tsi_short, tsi_sig_len)
+
+    else
+
+        table.delete(t_fmcg)
+
+    
+
+    // HEALTH
+
+    if show_health
+
+        var list = f_get_health()
+
+        bool is_2col = array.size(list) >= 15
+
+        int rows = 3 + (show_strength_summary_per_sector ? 1 : 0) + (is_2col ? math.ceil(array.size(list)/2.0) : array.size(list))
+
+        int cols = (3 + (show_daily_change_columns?2:0) + (show_tsi_column?1:0)) * (is_2col?2:1)
+
+        if na(t_health)
+
+            t_health := table.new(f_get_table_position(health_pos), cols, rows, border_width=1)
+
+        f_populate_stock_table(t_health, "NIFTY HEALTH", list, show_strength_summary_per_sector, rows, is_2col, use_standard_timeframe, i_timeframe, use_custom_session_range, custom_session, show_daily_change_columns, show_tsi_column, tsi_long, tsi_short, tsi_sig_len)
+
+    else
+
+        table.delete(t_health)
+
+
+
+    // OIL & GAS
+
+    if show_oil
+
+        var list = f_get_oilgas()
+
+        bool is_2col = array.size(list) >= 15
+
+        int rows = 3 + (show_strength_summary_per_sector ? 1 : 0) + (is_2col ? math.ceil(array.size(list)/2.0) : array.size(list))
+
+        int cols = (3 + (show_daily_change_columns?2:0) + (show_tsi_column?1:0)) * (is_2col?2:1)
+
+        if na(t_oil)
+
+            t_oil := table.new(f_get_table_position(oil_pos), cols, rows, border_width=1)
+
+        f_populate_stock_table(t_oil, "NIFTY OIL & GAS", list, show_strength_summary_per_sector, rows, is_2col, use_standard_timeframe, i_timeframe, use_custom_session_range, custom_session, show_daily_change_columns, show_tsi_column, tsi_long, tsi_short, tsi_sig_len)
+
+    else
+
+        table.delete(t_oil)
+
+
+
+else
+
+    table.delete(t_nifty50_p1)
+
+    table.delete(t_bank)
+
+    table.delete(t_it)
+
+    table.delete(t_auto)
+
+    table.delete(t_pharma)
+
+    table.delete(t_metal)
+
+    table.delete(t_fmcg)
+
+    table.delete(t_health)
+
+    table.delete(t_oil)
